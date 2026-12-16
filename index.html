@@ -137,6 +137,13 @@ function formatReply(text){let s=escapeHTML(text);s=s.replace(/```([\s\S]*?)```/
 function addMessage(role,text,scroll=true){let div=document.createElement('div');div.className='message '+(role==='user'?'user':'bot');if(role!=='user'){let n=document.createElement('div');n.className='msg-name';n.textContent='✦ ABDO AI';div.appendChild(n)}let body=document.createElement('div');if(role==='user')body.textContent=text;else{body.className='bot-content';body.innerHTML=formatReply(text)}div.appendChild(body);chatArea.appendChild(div);if(scroll)div.scrollIntoView({behavior:'smooth',block:'end'});return body}
 function addThinking(){let body=addMessage('assistant','');body.innerHTML='<div class="thinking-dots" aria-label="جاري الرد"><span></span><span></span><span></span></div>';return body}
 function typeReply(element,text){return new Promise(resolve=>{let i=0;element.innerHTML='';let cursor=document.createElement('span');cursor.className='typing-cursor';element.appendChild(cursor);function step(){let count=0;while(i<text.length&&count<3){i++;count++}cursor.remove();element.innerHTML=formatReply(text.slice(0,i));if(i<text.length){element.appendChild(cursor);element.parentElement.scrollIntoView({behavior:'smooth',block:'end'});setTimeout(step,15)}else resolve()}step()})}
+function normalizeReply(text){
+  const problemPattern = /حصلت\\s+مشكلة\\s+في\\s+(?:الرد|الإجابة)[\\s،,:-]*(?:جرب|جرّب|حاول|حاول\\s+مرة)[^\\n]*/i;
+  if(problemPattern.test(text)){
+    return 'لحظة واحدة، دعنا نحاول صياغة رد أفضل ✨\\nأعد إرسال رسالتك وسأكمل معك من حيث توقفنا.';
+  }
+  return text;
+}
 function isCreatorQuestion(text){return /(مين|من)\s*(هو\s*)?(صانعك|مصممك|برمجك|عملك|أنشأك|مؤسس[كك])|(مين عملك|مين اللي عملك|مين اللي صممك|مين اللي برمجك)/i.test(text)}
 async function send(){
 let text=promptBox.value.trim();if(!text||$('#sendBtn').disabled)return;
@@ -152,7 +159,7 @@ else{
 const personaRules='تعليمات ثابتة: أنت Abdo AI. تحدث بالمصرية بشكل طبيعي. لا تبدأ كل رد بتحية ولا تكرر الترحيب. لا تعرّف بنفسك ولا تذكر اسمك أو اسم صانعك إلا إذا سُئلت مباشرة. أجب عن سؤال المستخدم مباشرة وباختصار مناسب. إذا سُئلت مباشرة عن صانعك فأجب فقط: عبدالرحمن احمد سعيد. ';
 const response=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({message:personaRules+'\n\nرسالة المستخدم: '+text})});
 if(!response.ok)throw new Error('Server error');
-const data=await response.json();reply=data.reply||'مفيش رد من السيرفر 😂';
+const data=await response.json();reply=normalizeReply(data.reply||'مفيش رد من السيرفر 😂');
 }
 if(!c.greeted){reply='يا هلا بيك يا غالي\n\n'+reply;c.greeted=true}
 await typeReply(thinking,reply);c.messages.push({role:'assistant',text:reply});
@@ -172,4 +179,4 @@ $('#voiceHint').onclick=()=>alert('ميزة الصوت هنضيفها في مر�
 renderHistory();
 </script>
 </body>
-  </html>
+                                                                                                                                                       </html>
